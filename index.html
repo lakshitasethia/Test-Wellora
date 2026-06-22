@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wellora</title>
+  <meta name="description"
+    content="Wellora unifies front desk, clinical care, operations, and admin into a single, real-time Patient EMR record. No duplicate entries, faster operations.">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    
+    /* Premium Preloader Styles */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+    }
+
+    #preloader.loaded {
+      transform: translateY(-100%);
+    }
+
+    .preloader-bg-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .preloader-logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 18px;
+    }
+
+    .preloader-percentage {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif !important;
+      letter-spacing: 0.05em;
+    }
+
+    .preloader-progress-bar {
+      width: 150px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preloader-progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 3px;
+      transition: width 0.1s linear;
+    }
+
+    @keyframes logoPulse {
+      0%, 100% {
+        transform: scale(0.96);
+        filter: drop-shadow(0 0 10px rgba(1, 136, 159, 0.2));
+      }
+      50% {
+        transform: scale(1.04);
+        filter: drop-shadow(0 0 25px rgba(91, 194, 194, 0.45));
+      }
+    }
+
+    body.preloader-active {
+      overflow: hidden !important;
+    }
+
+    body, h1, h2, h3, h4, a, p, span, button, .logo, .header-link {
+      font-family: 'Inter', sans-serif !important;
+    }
+    
+    /* Remove white grid lines */
+    body::before {
+      display: none !important;
+    }
+
+    /* Subtitle text colour white and fully visible */
+    .hiro-section .subtitle-semibold {
+      color: #ffffff !important;
+      opacity: 1 !important;
+    }
+
+    /* Get Started button styled exactly like Login button */
+    .default-button {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      line-height: normal !important;
+      background: transparent !important;
+      border: 1px solid #ffffff !important;
+      color: #ffffff !important;
+      border-radius: 8px !important;
+      padding: 10px 24px !important;
+      font-size: 0.95rem !important;
+      font-weight: 600 !important;
+      box-shadow: none !important;
+      animation: none !important;
+      transition: 0.3s !important;
+    }
+
+    .default-button:hover {
+      background: #ffffff !important;
+      color: rgba(1, 136, 159, 0.95) !important;
+      box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3) !important;
+      transform: translateY(0) !important;
+    }
+
+    /* Remove separation lines between sections */
+    .hiro-section {
+      border-bottom: none !important;
+    }
+    .modules-section {
+      border-top: none !important;
+    }
+    .emr-section {
+      border-top: none !important;
+    }
+
+    /* Change EMR card and value strip backgrounds to teal with white text */
+    .emr-center-card {
+      background: rgba(1, 136, 159, 0.92) !important;
+      border-color: rgba(255, 255, 255, 0.2) !important;
+      color: #ffffff !important;
+    }
+
+    .value-strip-container {
+      background: rgba(1, 136, 159, 0.92) !important;
+      border-color: rgba(255, 255, 255, 0.2) !important;
+    }
+
+    .value-text {
+      color: #ffffff !important;
+      opacity: 1 !important;
+    }
+
+    /* Increase font size slightly everywhere */
+    html {
+      font-size: 17.5px !important;
+    }
+
+    /* Page Content Entrance Animations */
+    .site-header, .hiro-section, .modules-section, .emr-section, .value-strip-section, .footer {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.site-loaded .site-header,
+    body.site-loaded .hiro-section,
+    body.site-loaded .modules-section,
+    body.site-loaded .emr-section,
+    body.site-loaded .value-strip-section,
+    body.site-loaded .footer {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Preloader Screen -->
+  <div id="preloader">
+    <video autoplay muted playsinline loop class="preloader-bg-video">
+      <source src="bg.mp4" type="video/mp4">
+    </video>
+    <div class="preloader-content">
+      <img src="wellora-icon-teal.svg" alt="Wellora Logo" class="preloader-logo">
+      <div class="preloader-progress-bar">
+        <div class="preloader-progress-fill"></div>
+      </div>
+      <div class="preloader-percentage">0%</div>
+    </div>
+  </div>
+
+  <!-- Global Background Video -->
+  <video autoplay muted playsinline loop class="global-bg-video">
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+
+  <!-- Navigation Bar -->
+  <header class="site-header no-special" id="site-header">
+    <div class="left-side">
+      <a href="#" class="logo-link">
+        <div class="logo">
+          <img src="wellora-icon-teal.svg" alt="Wellora Logo" style="width: 32px; height: 32px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-right: 6px;">
+          Wellora
+        </div>
+      </a>
+      <div class="header-links-wrapper">
+        <a href="#product" class="header-link active">Product</a>
+        <a href="#modules" class="header-link">Modules</a>
+        <a href="#emr" class="header-link">EMR Connection</a>
+      </div>
+    </div>
+    <div class="right-side">
+      <a href="login.html" class="demo-button">Login</a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hiro-section" id="product">
+    <div class="background-layout">
+      <!-- Background video is managed globally for seamless blending -->
+    </div>
+    <div class="hiro-section-content fade-in">
+      <h1 class="main-h1">Wellora: your partner in <span class="outline-text">unified</span> hospital management</h1>
+      <p class="subtitle-semibold">A real-time hospital management system where front desk, clinical care, operations,
+        and admin all work off one shared patient record.</p>
+      <div class="hero-ctas">
+        <a href="#get-started" class="default-button button-semibold">Get Started</a>
+        <a href="#how-it-works" class="ghost-button button-semibold">
+          See how it works
+          <svg class="arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Module Overview Section -->
+  <section class="modules-section" id="modules">
+    <div class="modules-container">
+      <div class="section-header fade-in">
+        <h2 class="section-title">Designed for the <span class="outline-text">entire</span> hospital ecosystem</h2>
+        <p class="section-desc">Tailored tools for every role, synchronized in real time.</p>
+      </div>
+
+      <div class="modules-grid">
+        <!-- Card 1: Front Desk -->
+        <div class="module-card fade-in" data-module="front-desk">
+          <div class="card-icon-wrapper front-desk-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">Front Desk</h3>
+          <p class="card-text">Admissions, patient registration, check-ins, and flexible scheduling.</p>
+        </div>
+
+        <!-- Card 2: Clinical Care -->
+        <div class="module-card fade-in" data-module="clinical-care">
+          <div class="card-icon-wrapper clinical-care-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">Clinical Care</h3>
+          <p class="card-text">Electronic charts, physician notes, e-prescribing, and diagnosis logs.</p>
+        </div>
+
+        <!-- Card 3: Operations -->
+        <div class="module-card fade-in" data-module="operations">
+          <div class="card-icon-wrapper operations-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">Operations</h3>
+          <p class="card-text">Bed management, staff rostering, pharmacy inventory, and supply tracking.</p>
+        </div>
+
+        <!-- Card 4: Admin & Reports -->
+        <div class="module-card fade-in" data-module="admin">
+          <div class="card-icon-wrapper admin-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <h3 class="card-title">Admin & Reports</h3>
+          <p class="card-text">Financial reporting, billing reconciliation, system logs, and audits.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EMR Connection Section -->
+  <section class="emr-section" id="emr">
+    <div class="emr-container">
+      <div class="section-header fade-in">
+        <h2 class="section-title">The <span class="outline-text">Single</span> Source of Truth</h2>
+        <p class="section-desc">Traditional hospital systems silo data. Wellora flows information dynamically from every
+          action into one shared patient record.</p>
+      </div>
+
+      <div class="emr-relation-container fade-in">
+        <!-- 4 module nodes on top -->
+        <div class="emr-relation-grid">
+          <div class="relation-card glass-panel" id="rel-front-desk">
+            <div class="relation-badge bg-front-desk">Module 1</div>
+            <h3>Front Desk</h3>
+            <span class="relation-info">Writes demographic details & intake check-ins.</span>
+          </div>
+          <div class="relation-card glass-panel" id="rel-clinical-care">
+            <div class="relation-badge bg-clinical-care">Module 2</div>
+            <h3>Clinical Care</h3>
+            <span class="relation-info">Writes diagnoses, notes & prescriptions.</span>
+          </div>
+          <div class="relation-card glass-panel" id="rel-operations">
+            <div class="relation-badge bg-operations">Module 3</div>
+            <h3>Operations</h3>
+            <span class="relation-info">Writes room allocations & pharmacy inventory.</span>
+          </div>
+          <div class="relation-card glass-panel" id="rel-admin">
+            <div class="relation-badge bg-admin">Module 4</div>
+            <h3>Admin & Reports</h3>
+            <span class="relation-info">Writes insurance details & billing ledgers.</span>
+          </div>
+        </div>
+
+        <!-- Connection lines for Desktop -->
+        <div class="connector-svg-wrapper">
+          <svg class="connector-svg" viewBox="0 0 1000 120" preserveAspectRatio="none">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="6" markerHeight="6"
+                orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#58A6FF" />
+              </marker>
+
+              <!-- Gradient styles for hover transitions -->
+              <linearGradient id="grad-front-desk" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="#58A6FF" stop-opacity="0.8" />
+              </linearGradient>
+              <linearGradient id="grad-clinical-care" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34D399" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="#58A6FF" stop-opacity="0.8" />
+              </linearGradient>
+              <linearGradient id="grad-operations" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#F55F6E" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="#58A6FF" stop-opacity="0.8" />
+              </linearGradient>
+              <linearGradient id="grad-admin" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.3" />
+                <stop offset="100%" stop-color="#58A6FF" stop-opacity="0.8" />
+              </linearGradient>
+            </defs>
+            <!-- 4 lines drawing down toward 500,105 (the Patient EMR centerpiece) -->
+            <path class="line-path" id="line-front-desk" d="M 125,0 C 125,50 480,50 480,100" fill="none"
+              stroke="url(#grad-front-desk)" stroke-width="2" marker-end="url(#arrow)" />
+            <path class="line-path" id="line-clinical-care" d="M 375,0 C 375,50 490,50 490,100" fill="none"
+              stroke="url(#grad-clinical-care)" stroke-width="2" marker-end="url(#arrow)" />
+            <path class="line-path" id="line-operations" d="M 625,0 C 625,50 510,50 510,100" fill="none"
+              stroke="url(#grad-operations)" stroke-width="2" marker-end="url(#arrow)" />
+            <path class="line-path" id="line-admin" d="M 875,0 C 875,50 520,50 520,100" fill="none"
+              stroke="url(#grad-admin)" stroke-width="2" marker-end="url(#arrow)" />
+          </svg>
+        </div>
+
+        <!-- Connection lines for Mobile -->
+        <div class="mobile-connector-nodes">
+          <div class="mobile-line"></div>
+        </div>
+
+        <!-- Shared Patient EMR card -->
+        <div class="emr-center-card glass-panel">
+          <div class="emr-glow-effect"></div>
+          <div class="emr-header">
+            <div class="emr-pulse-indicator"></div>
+            <span class="emr-tag">Shared core</span>
+          </div>
+          <div class="emr-body">
+            <h2>Patient EMR</h2>
+            <p>One unified record shared by every module</p>
+          </div>
+          <div class="emr-telemetry">
+            <div class="telemetry-item">
+              <span class="tel-label">Active Sync</span>
+              <span class="tel-value">100% Real-time</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="tel-label">Conflict Resolution</span>
+              <span class="tel-value">Automatic</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="tel-label">Department Latency</span>
+              <span class="tel-value">&lt; 50ms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Value Strip Section -->
+  <section class="value-strip-section">
+    <div class="value-strip-container fade-in">
+      <div class="value-item">
+        <div class="value-num">0</div>
+        <div class="value-text">Duplicate entries required</div>
+      </div>
+      <div class="value-item">
+        <div class="value-num">100%</div>
+        <div class="value-text">Real-time sync across wards</div>
+      </div>
+      <div class="value-item">
+        <div class="value-num">10x</div>
+        <div class="value-text">Faster patient check-ins</div>
+      </div>
+      <div class="value-item">
+        <div class="value-num">&lt; 1 hr</div>
+        <div class="value-text">Onboarding training time</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer Section -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <img src="wellora-icon.svg" alt="Wellora Logo" style="width: 32px; height: 32px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-right: 6px;">
+        Wellora
+      </div>
+      <div class="footer-links">
+        <a href="#product">Product</a>
+        <a href="#modules">Modules</a>
+        <a href="#emr">EMR Connection</a>
+        <a href="#privacy">Privacy Policy</a>
+      </div>
+      <div class="footer-copyright">
+        &copy; 2026 Wellora Technologies. All rights reserved.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Custom Script -->
+  <script src="app.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const preloader = document.getElementById('preloader');
+      const progressFill = document.querySelector('.preloader-progress-fill');
+      const percentageText = document.querySelector('.preloader-percentage');
+      
+      document.body.classList.add('preloader-active');
+      
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 12) + 4;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          
+          progressFill.style.width = '100%';
+          percentageText.textContent = '100%';
+          
+          setTimeout(() => {
+            preloader.classList.add('loaded');
+            document.body.classList.remove('preloader-active');
+            document.body.classList.add('site-loaded');
+          }, 300);
+        } else {
+          progressFill.style.width = `${progress}%`;
+          percentageText.textContent = `${progress}%`;
+        }
+      }, 40);
+    });
+  </script>
+</body>
+
+</html>

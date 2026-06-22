@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Login - Wellora</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    /* Premium Preloader Styles */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+    }
+
+    #preloader.loaded {
+      transform: translateY(-100%);
+    }
+
+    .preloader-bg-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .preloader-logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 18px;
+    }
+
+    .preloader-percentage {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif !important;
+      letter-spacing: 0.05em;
+    }
+
+    .preloader-progress-bar {
+      width: 150px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preloader-progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 3px;
+      transition: width 0.1s linear;
+    }
+
+    body.preloader-active {
+      overflow: hidden !important;
+    }
+
+    :root {
+      --bg-gradient: transparent;
+      --primary-color: #ffffff; /* White label and details color on teal card */
+      --primary-hover: #f8fafc;
+      --text-color: #ffffff; /* White text inside teal card */
+      --text-muted: rgba(255, 255, 255, 0.75);
+      --card-bg: rgba(1, 136, 159, 0.92); /* Teal glassmorphism */
+      --border-color: rgba(255, 255, 255, 0.2);
+      --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.25);
+      
+      --error-bg: rgba(244, 63, 94, 0.15);
+      --error-border: #f43f5e;
+      --error-text: #fecdd3;
+      
+      --shadow-lg: 0 15px 35px rgba(0, 0, 0, 0.25), 0 8px 10px rgba(0, 0, 0, 0.15);
+      --border-radius-lg: 16px;
+      --border-radius-md: 10px;
+      --border-radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Increase font size slightly globally */
+    html {
+      font-size: 17.5px !important;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: transparent;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Video Background - fully bright */
+    .global-bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 1;
+    }
+
+    /* Centered Login container */
+    .login-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      padding: 20px;
+      z-index: 5;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.site-loaded .login-wrapper {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .login-card {
+      max-width: 420px;
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 40px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      color: var(--text-color);
+    }
+
+    /* Brand Logo */
+    .logo-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .logo {
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.03em;
+      color: var(--text-color);
+      text-decoration: none;
+    }
+
+    .logo-dot {
+      width: 10px;
+      height: 10px;
+      background: #ffffff;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 10px #ffffff;
+    }
+
+    .login-heading {
+      font-family: 'Inter', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-color);
+      text-align: center;
+      letter-spacing: -0.01em;
+      margin-top: -12px;
+      margin-bottom: 8px;
+    }
+
+    /* Banners */
+    .banner {
+      padding: 14px;
+      border-radius: var(--border-radius-md);
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: none;
+      box-shadow: var(--shadow-lg);
+      background-color: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border-left: 4px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    /* Form groups */
+    .form-group {
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+      color: rgba(255, 255, 255, 0.9);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 16px;
+      box-sizing: border-box;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--border-radius-sm);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #01889F; /* Teal text in input for high readability */
+      background-color: #ffffff; /* Solid white background for readability */
+      outline: none;
+      transition: all 0.25s ease;
+      font-weight: 600;
+    }
+
+    .form-group input::placeholder {
+      color: #8C9CA7;
+    }
+
+    .form-group input:focus {
+      border-color: #ffffff;
+      box-shadow: var(--focus-ring);
+      background-color: #ffffff;
+    }
+
+    /* Buttons */
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #01889F; /* Teal text on white submit button */
+      background-color: #ffffff; /* White background */
+      border: none;
+      border-radius: 100px; /* Pill */
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:disabled {
+      background-color: rgba(255, 255, 255, 0.3);
+      color: rgba(255, 255, 255, 0.6);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .back-home-link {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #ffffff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: color 0.2s;
+      margin-top: 8px;
+    }
+
+    .back-home-link:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Preloader Screen -->
+  <div id="preloader">
+    <video autoplay muted playsinline loop class="preloader-bg-video">
+      <source src="bg.mp4" type="video/mp4">
+    </video>
+    <div class="preloader-content">
+      <img src="wellora-icon-teal.svg" alt="Wellora Logo" class="preloader-logo">
+      <div class="preloader-progress-bar">
+        <div class="preloader-progress-fill"></div>
+      </div>
+      <div class="preloader-percentage">0%</div>
+    </div>
+  </div>
+
+  <!-- Global Background Video -->
+  <video autoplay muted playsinline loop class="global-bg-video">
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+
+  <div class="login-wrapper">
+    <div class="login-card">
+      <!-- Logo -->
+      <div class="logo-wrapper">
+        <div class="logo">
+          <img src="wellora-icon-teal.svg" alt="Wellora Logo" style="width: 32px; height: 32px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-right: 8px;">
+          Wellora
+        </div>
+      </div>
+
+      <h2 class="login-heading">Staff Login</h2>
+
+      <!-- Error Banner -->
+      <div id="error-banner" class="banner"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" novalidate>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="staff@wellora.com" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn" style="margin-top: 12px;">Sign In</button>
+      </form>
+
+      <!-- Back home link -->
+      <div style="text-align: center;">
+        <a href="index.html" class="back-home-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Back to home
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Supabase Connection Setup
+    const SUPABASE_URL = "https://zbkjrgamfotunotkbtfi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CKFNkcycIDvXJnzAfMm01A_aAJy6Dr0";
+    
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // DOM Elements
+    const loginForm = document.getElementById('login-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const errorBanner = document.getElementById('error-banner');
+
+    // Handle Form Submission
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Clear error banner
+      errorBanner.style.display = 'none';
+
+      // Read values
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        showError("Email and password are required.");
+        return;
+      }
+
+      // Enter loading state
+      setLoading(true);
+
+      try {
+        // 1. Authenticate with Supabase Auth
+        const { data: authData, error: authError } = await db.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+        if (authError) {
+          throw new Error("Invalid email or password");
+        }
+
+        const user = authData.user;
+        if (!user) {
+          throw new Error("Login failed: User record empty.");
+        }
+
+        // 2. Fetch staff profile and role
+        const { data: profile, error: profileError } = await db
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (profileError) {
+          throw new Error("Failed to load staff profile: " + profileError.message);
+        }
+
+        if (!profile || !profile.role) {
+          // Sign user back out since no role is assigned
+          await db.auth.signOut();
+          throw new Error("No role assigned to this account. Contact admin.");
+        }
+
+        // 3. Redirect user based on staff role
+        const role = profile.role;
+        if (role === 'front_desk') {
+          window.location.href = 'register.html';
+        } else if (role === 'clinical') {
+          window.location.href = 'clinical.html';
+        } else if (role === 'operations') {
+          window.location.href = 'operations.html';
+        } else if (role === 'admin') {
+          window.location.href = 'admin.html';
+        } else {
+          // Sign user back out
+          await db.auth.signOut();
+          throw new Error(`Role "${role}" is not recognized on this platform.`);
+        }
+
+      } catch (err) {
+        showError(err.message);
+        setLoading(false);
+      }
+    });
+
+    // Helper functions
+    function setLoading(isLoading) {
+      if (isLoading) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Signing in...";
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Sign In";
+      }
+    }
+
+    function showError(message) {
+      errorBanner.innerText = message;
+      errorBanner.style.display = 'block';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const preloader = document.getElementById('preloader');
+      const progressFill = document.querySelector('.preloader-progress-fill');
+      const percentageText = document.querySelector('.preloader-percentage');
+      
+      document.body.classList.add('preloader-active');
+      
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 12) + 4;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          
+          progressFill.style.width = '100%';
+          percentageText.textContent = '100%';
+          
+          setTimeout(() => {
+            preloader.classList.add('loaded');
+            document.body.classList.remove('preloader-active');
+            document.body.classList.add('site-loaded');
+          }, 300);
+        } else {
+          progressFill.style.width = `${progress}%`;
+          percentageText.textContent = `${progress}%`;
+        }
+      }, 40);
+    });
+  </script>
+</body>
+</html>

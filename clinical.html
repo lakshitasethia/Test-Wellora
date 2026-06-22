@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinical Consultation - Wellora</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    /* Premium Preloader Styles */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+    }
+
+    #preloader.loaded {
+      transform: translateY(-100%);
+    }
+
+    .preloader-bg-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .preloader-logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 18px;
+    }
+
+    .preloader-percentage {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif !important;
+      letter-spacing: 0.05em;
+    }
+
+    .preloader-progress-bar {
+      width: 150px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preloader-progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 3px;
+      transition: width 0.1s linear;
+    }
+
+    body.preloader-active {
+      overflow: hidden !important;
+    }
+
+    html {
+      font-size: 17.5px !important;
+    }
+
+    *, *::before, *::after {
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    :root {
+      --bg-gradient: transparent;
+      --primary-color: #ffffff; /* White label and details color on teal card */
+      --primary-hover: #f8fafc;
+      --text-color: #ffffff; /* White text inside teal cards */
+      --text-muted: rgba(255, 255, 255, 0.75);
+      --card-bg: rgba(1, 136, 159, 0.92); /* Teal glassmorphism */
+      --border-color: rgba(255, 255, 255, 0.2);
+      --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.25);
+      
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --success-border: #10b981;
+      --success-text: #10b981;
+      
+      --error-bg: rgba(244, 63, 94, 0.15);
+      --error-border: #f43f5e;
+      --error-text: #fca5a5;
+      
+      --shadow-lg: 0 15px 35px rgba(0, 0, 0, 0.25), 0 8px 10px rgba(0, 0, 0, 0.15);
+      --border-radius-lg: 16px;
+      --border-radius-md: 10px;
+      --border-radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: transparent;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Video Background - fully bright */
+    .global-bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 1;
+    }
+
+    /* Minimal Navbar */
+    .navbar {
+      background: rgba(1, 136, 159, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 40px;
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+      color: #ffffff;
+    }
+
+    /* Page Content Entrance Animations */
+    #app-content {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    body.site-loaded #app-content {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: all;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 8px #ffffff;
+    }
+
+    .back-home-link {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.2s;
+    }
+
+    .back-home-link:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Main Content Wrapper */
+    .main-container {
+      max-width: 900px;
+      width: 100%;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      flex: 1;
+      z-index: 5;
+    }
+
+    /* Success / Error Banners */
+    .banner {
+      padding: 16px;
+      border-radius: var(--border-radius-md);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: none;
+      box-shadow: var(--shadow-lg);
+      background-color: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(8px);
+    }
+
+    .banner-success {
+      border-left: 4px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .banner-error {
+      border-left: 4px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    /* Titles */
+    h1.main-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    h2.section-title {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      color: #ffffff;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      padding-bottom: 8px;
+    }
+
+    /* Queue Container */
+    .queue-section {
+      margin-bottom: 8px;
+    }
+
+    /* Table styles */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      border-radius: var(--border-radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    th, td {
+      padding: 16px 20px;
+      text-align: left;
+    }
+
+    th {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: rgba(0, 0, 0, 0.15);
+      font-size: 0.95rem;
+      color: #ffffff;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) td {
+      background-color: rgba(0, 0, 0, 0.25);
+    }
+
+    tbody tr:hover td {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .empty-message {
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 10px;
+    }
+
+    /* Action buttons */
+    .btn-action-start {
+      background-color: #ffffff;
+      color: #01889F;
+      border: none;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 10px rgba(255, 255, 255, 0.15);
+      white-space: nowrap;
+    }
+
+    .btn-action-start:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 15px rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+      color: #007489;
+    }
+
+    /* Patient Details Card */
+    .patient-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-lg);
+      color: var(--text-color);
+    }
+
+    .patient-card h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-color) !important;
+    }
+
+    .patient-details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-item.colspan-2 {
+      grid-column: span 2;
+    }
+
+    .detail-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .detail-value {
+      font-size: 0.95rem;
+      color: var(--text-color);
+      font-weight: 600;
+    }
+
+    .badge-mrn {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid #ffffff;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: var(--border-radius-sm);
+      font-weight: 700;
+      font-family: monospace;
+      align-self: flex-start;
+    }
+
+    .start-over-link {
+      background: none;
+      border: none;
+      color: #ffffff;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: inherit;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .start-over-link:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Consultation Form Textareas */
+    .form-group {
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-group textarea {
+      width: 100%;
+      padding: 12px 16px;
+      box-sizing: border-box;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--border-radius-sm);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #01889F; /* Teal text in input for high readability */
+      background-color: #ffffff; /* Solid white background for readability */
+      outline: none;
+      transition: all 0.25s ease;
+      resize: vertical;
+      height: 100px;
+      font-weight: 600;
+    }
+
+    .form-group textarea::placeholder {
+      color: #8C9CA7;
+    }
+
+    .form-group textarea:focus {
+      border-color: #ffffff;
+      box-shadow: var(--focus-ring);
+      background-color: #ffffff;
+    }
+
+    .required-label::after {
+      content: " *";
+      color: #ffd000; /* Contrast asterisk */
+      font-weight: bold;
+    }
+
+    .error-message {
+      color: #fca5a5;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .btn-pill {
+      padding: 14px 36px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #01889F; /* Teal text */
+      background-color: #ffffff; /* White background */
+      border: none;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-pill:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+      color: #007489;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 16px 20px;
+      }
+      .main-container {
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+      .patient-details-grid {
+        grid-template-columns: 1fr;
+      }
+      .detail-item.colspan-2 {
+        grid-column: span 1;
+      }
+    }
+    .logout-btn {
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .logout-btn:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+<body style="display: none;">
+
+  <!-- Preloader Screen -->
+  <div id="preloader">
+    <video autoplay muted playsinline loop class="preloader-bg-video">
+      <source src="bg.mp4" type="video/mp4">
+    </video>
+    <div class="preloader-content">
+      <img src="wellora-icon-teal.svg" alt="Wellora Logo" class="preloader-logo">
+      <div class="preloader-progress-bar">
+        <div class="preloader-progress-fill"></div>
+      </div>
+      <div class="preloader-percentage">0%</div>
+    </div>
+  </div>
+
+  <!-- Global Background Video -->
+  <video autoplay muted playsinline loop class="global-bg-video">
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+
+  <div id="app-content">
+    <!-- Header / Navigation Bar -->
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="index.html" class="logo">
+          <img src="wellora-icon-teal.svg" alt="Wellora Logo" style="width: 30px; height: 30px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-right: 8px;">
+          Wellora
+        </a>
+      <div style="display: flex; align-items: center; gap: 20px;">
+        <a href="index.html" class="back-home-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Back to home
+        </a>
+        <button id="logout-btn" class="logout-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <h1 class="main-title">Clinical Consultation Queue</h1>
+    
+    <!-- Success/Error Global Banners -->
+    <div id="success-banner" class="banner banner-success"></div>
+    <div id="error-banner" class="banner banner-error"></div>
+
+    <!-- Live Queue Section -->
+    <div class="queue-section">
+      <h2 class="section-title">Patients Waiting for Consultation</h2>
+      <div id="queue-container">
+        <div class="empty-message">Connecting to waiting queue...</div>
+      </div>
+    </div>
+
+    <!-- Active Consultation Panel -->
+    <div id="consultation-section" style="display: none; margin-top: 16px;">
+      <div class="patient-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: #ffffff;">Patient Electronic Medical Record (EMR)</h3>
+          <button type="button" class="start-over-link" id="cancel-consultation-btn">Cancel consultation</button>
+        </div>
+        
+        <div class="patient-details-grid">
+          <div class="detail-item">
+            <span class="detail-label">Full Name</span>
+            <span class="detail-value" id="disp-full_name"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">MRN</span>
+            <span class="detail-value badge-mrn" id="disp-mrn"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Date of Birth</span>
+            <span class="detail-value" id="disp-date_of_birth"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Gender</span>
+            <span class="detail-value" id="disp-gender"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Phone</span>
+            <span class="detail-value" id="disp-phone"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Blood Group</span>
+            <span class="detail-value" id="disp-blood_group"></span>
+          </div>
+          <div class="detail-item colspan-2">
+            <span class="detail-label">Allergies</span>
+            <span class="detail-value" id="disp-allergies"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Emergency Contact Name</span>
+            <span class="detail-value" id="disp-emerg_name"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Emergency Contact Phone</span>
+            <span class="detail-value" id="disp-emerg_phone"></span>
+          </div>
+          <div class="detail-item colspan-2" style="border-top: 1px dashed var(--border-color); padding-top: 12px; margin-top: 6px;">
+            <span class="detail-label">Reason for Visit</span>
+            <span class="detail-value" id="disp-visit_reason" style="font-style: italic;"></span>
+          </div>
+        </div>
+      </div>
+
+      <form id="consultation-form" novalidate style="margin-top: 24px;">
+        <div class="form-group">
+          <label for="diagnosis" class="required-label">Diagnosis</label>
+          <textarea id="diagnosis" placeholder="Enter findings or diagnostic assessment..."></textarea>
+          <div id="err-diagnosis" class="error-message">Diagnosis is required.</div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes" class="required-label">Consultation Notes</label>
+          <textarea id="notes" placeholder="Describe symptoms, medical history, examination findings..."></textarea>
+          <div id="err-notes" class="error-message">Consultation notes are required.</div>
+        </div>
+
+        <div class="form-group">
+          <label for="prescription" class="required-label">Prescription</label>
+          <textarea id="prescription" placeholder="Specify medications, dosage schedules, duration, refills..."></textarea>
+          <div id="err-prescription" class="error-message">Prescription details are required.</div>
+        </div>
+
+        <div style="text-align: right; margin-top: 20px;">
+          <button type="submit" class="btn-pill">Submit Consultation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Supabase Connection Setup
+    const SUPABASE_URL = "https://zbkjrgamfotunotkbtfi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CKFNkcycIDvXJnzAfMm01A_aAJy6Dr0";
+    
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Auth Guard Check
+    (async function checkAuth() {
+      try {
+        const { data: { session }, error: sessionError } = await db.auth.getSession();
+        if (sessionError || !session) {
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const { data: profile, error: profileError } = await db
+          .from('profiles')
+          .select('role')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (profileError || !profile || !profile.role) {
+          await db.auth.signOut();
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const role = profile.role;
+        if (role !== 'clinical') {
+          let redirectUrl = 'login.html';
+          if (role === 'front_desk') redirectUrl = 'register.html';
+          else if (role === 'operations') redirectUrl = 'operations.html';
+          else if (role === 'admin') redirectUrl = 'admin.html';
+          
+          if (redirectUrl === 'login.html') {
+            await db.auth.signOut();
+          }
+          window.location.href = redirectUrl;
+          return;
+        }
+
+        // Setup Logout click listener
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+          await db.auth.signOut();
+          window.location.href = 'login.html';
+        });
+
+        // Authorized: display page content and initialize dashboard
+        document.body.style.display = 'block';
+        initializePage();
+
+      } catch (err) {
+        window.location.href = 'login.html';
+      }
+    })();
+
+    function initializePage() {
+      // DOM Elements
+      const queueContainer = document.getElementById('queue-container');
+      const successBanner = document.getElementById('success-banner');
+      const errorBanner = document.getElementById('error-banner');
+      const consultationSection = document.getElementById('consultation-section');
+      const consultationForm = document.getElementById('consultation-form');
+      const cancelBtn = document.getElementById('cancel-consultation-btn');
+
+      // State Variable
+      let activeVisitId = null;
+
+      // Load queue on startup
+      loadQueue();
+
+      // Subscribe to realtime changes in visits table
+      const subscription = db
+        .channel('clinical-realtime-channel')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'visits' }, (payload) => {
+          loadQueue();
+        })
+        .subscribe();
+
+      // Fetch waiting queue
+      async function loadQueue() {
+        try {
+          const { data: visits, error } = await db
+            .from('visits')
+            .select('id, visit_reason, created_at, status, patients (mrn, full_name)')
+            .eq('status', 'waiting')
+            .order('created_at', { ascending: true });
+
+          if (error) {
+            throw new Error("Failed to query waiting list: " + error.message);
+          }
+
+          if (!visits || visits.length === 0) {
+            queueContainer.innerHTML = `<div class="empty-message">No patients currently in the waiting queue.</div>`;
+            return;
+          }
+
+          // Build HTML table for waiting room queue
+          let htmlTable = `
+            <table>
+              <thead>
+                <tr>
+                  <th>MRN</th>
+                  <th>Patient Name</th>
+                  <th>Visit Reason</th>
+                  <th>Time Registered</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          visits.forEach(visit => {
+            const patientName = visit.patients ? visit.patients.full_name : 'N/A';
+            const mrn = visit.patients ? visit.patients.mrn : 'N/A';
+            
+            const regDate = new Date(visit.created_at);
+            const formattedTime = regDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+
+            htmlTable += `
+              <tr>
+                <td><strong>${mrn}</strong></td>
+                <td>${patientName}</td>
+                <td>${visit.visit_reason}</td>
+                <td>${formattedTime}</td>
+                <td style="text-align: right;">
+                  <button class="btn-action-start" onclick="startConsultation('${visit.id}')">Start Consultation</button>
+                </td>
+              </tr>
+            `;
+          });
+
+          htmlTable += `
+              </tbody>
+            </table>
+          `;
+
+          queueContainer.innerHTML = htmlTable;
+
+        } catch (err) {
+          queueContainer.innerHTML = `<div class="error-message" style="display:block;">Error loading queue: ${err.message}</div>`;
+        }
+      }
+
+      // Start consultation handler
+      window.startConsultation = async (visitId) => {
+        // Clear banners
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+        
+        try {
+          // 1. Fetch full EMR records for this patient
+          const { data: visit, error: fetchError } = await db
+            .from('visits')
+            .select('id, visit_reason, patients (*)')
+            .eq('id', visitId)
+            .single();
+
+          if (fetchError) {
+            throw new Error("Failed to load patient records: " + fetchError.message);
+          }
+
+          if (!visit || !visit.patients) {
+            throw new Error("Patient record not found.");
+          }
+
+          const patient = visit.patients;
+          activeVisitId = visit.id;
+
+          // Populate read-only fields
+          document.getElementById('disp-full_name').innerText = patient.full_name || 'N/A';
+          document.getElementById('disp-mrn').innerText = patient.mrn || 'N/A';
+          document.getElementById('disp-date_of_birth').innerText = patient.date_of_birth || 'N/A';
+          document.getElementById('disp-gender').innerText = patient.gender || 'N/A';
+          document.getElementById('disp-phone').innerText = patient.phone || 'N/A';
+          document.getElementById('disp-blood_group').innerText = patient.blood_group || 'None';
+          document.getElementById('disp-allergies').innerText = patient.allergies || 'None';
+          document.getElementById('disp-emerg_name').innerText = patient.emergency_contact_name || 'N/A';
+          document.getElementById('disp-emerg_phone').innerText = patient.emergency_contact_phone || 'N/A';
+          document.getElementById('disp-visit_reason').innerText = visit.visit_reason || 'N/A';
+
+          // 2. Change status to 'in_consultation'
+          const { error: updateError } = await db
+            .from('visits')
+            .update({ status: 'in_consultation' })
+            .eq('id', visitId);
+
+          if (updateError) {
+            throw new Error("Failed to change visit status: " + updateError.message);
+          }
+
+          // Show consultation card
+          consultationSection.style.display = 'block';
+
+          // Smooth scroll to view EMR panel
+          consultationSection.scrollIntoView({ behavior: 'smooth' });
+
+        } catch (err) {
+          showGlobalError(err.message);
+        }
+      };
+
+      // Cancel consultation handler
+      cancelBtn.addEventListener('click', async () => {
+        if (!activeVisitId) return;
+
+        try {
+          // Change status back to 'waiting'
+          const { error: updateError } = await db
+            .from('visits')
+            .update({ status: 'waiting' })
+            .eq('id', activeVisitId);
+
+          if (updateError) {
+            throw new Error("Failed to return visit to queue: " + updateError.message);
+          }
+
+          // Close details view
+          closeConsultationPanel();
+          
+        } catch (err) {
+          showGlobalError(err.message);
+        }
+      });
+
+      // Form Submission
+      consultationForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        // Read values
+        const diagnosisVal = document.getElementById('diagnosis').value.trim();
+        const notesVal = document.getElementById('notes').value.trim();
+        const prescriptionVal = document.getElementById('prescription').value.trim();
+
+        // Reset errors
+        const errorDivs = document.querySelectorAll('.error-message');
+        errorDivs.forEach(div => div.style.display = 'none');
+
+        let isValid = true;
+        if (!diagnosisVal) {
+          showError('diagnosis', 'Diagnosis is required.');
+          isValid = false;
+        }
+        if (!notesVal) {
+          showError('notes', 'Consultation notes are required.');
+          isValid = false;
+        }
+        if (!prescriptionVal) {
+          showError('prescription', 'Prescription details are required.');
+          isValid = false;
+        }
+
+        if (!isValid) return;
+
+        try {
+          // 1. Insert into clinical_notes
+          const { error: noteInsertError } = await db
+            .from('clinical_notes')
+            .insert([{
+              visit_id: activeVisitId,
+              diagnosis: diagnosisVal,
+              notes: notesVal,
+              prescription: prescriptionVal
+            }]);
+
+          if (noteInsertError) {
+            throw new Error("Failed to insert clinical notes: " + noteInsertError.message);
+          }
+
+          // 2. Update visit status to 'completed'
+          const { error: visitUpdateError } = await db
+            .from('visits')
+            .update({ status: 'completed' })
+            .eq('id', activeVisitId);
+
+          if (visitUpdateError) {
+            throw new Error("Failed to complete visit: " + visitUpdateError.message);
+          }
+
+          // Success message
+          successBanner.innerText = "Success! Consultation note saved and patient visit completed.";
+          successBanner.style.display = 'block';
+          
+          // Reset panel
+          closeConsultationPanel();
+
+        } catch (err) {
+          showGlobalError(err.message);
+        }
+      });
+
+      // Helper functions
+      function showError(fieldId, message) {
+        const errorDiv = document.getElementById(`err-${fieldId}`);
+        if (errorDiv) {
+          errorDiv.innerText = message;
+          errorDiv.style.display = 'block';
+        }
+      }
+
+      function showGlobalError(message) {
+        errorBanner.innerText = "Error: " + message;
+        errorBanner.style.display = 'block';
+      }
+
+      function closeConsultationPanel() {
+        activeVisitId = null;
+        consultationForm.reset();
+        consultationSection.style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  </script>
+  </div> <!-- Close app-content -->
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const preloader = document.getElementById('preloader');
+      const progressFill = document.querySelector('.preloader-progress-fill');
+      const percentageText = document.querySelector('.preloader-percentage');
+      
+      document.body.classList.add('preloader-active');
+      
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 12) + 4;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          
+          progressFill.style.width = '100%';
+          percentageText.textContent = '100%';
+          
+          setTimeout(() => {
+            preloader.classList.add('loaded');
+            document.body.classList.remove('preloader-active');
+            document.body.classList.add('site-loaded');
+          }, 300);
+        } else {
+          progressFill.style.width = `${progress}%`;
+          percentageText.textContent = `${progress}%`;
+        }
+      }, 40);
+    });
+  </script>
+</body>
+</html>

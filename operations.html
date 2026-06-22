@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Operations - Wellora</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    /* Premium Preloader Styles */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+    }
+
+    #preloader.loaded {
+      transform: translateY(-100%);
+    }
+
+    .preloader-bg-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .preloader-logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 18px;
+    }
+
+    .preloader-percentage {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif !important;
+      letter-spacing: 0.05em;
+    }
+
+    .preloader-progress-bar {
+      width: 150px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preloader-progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 3px;
+      transition: width 0.1s linear;
+    }
+
+    body.preloader-active {
+      overflow: hidden !important;
+    }
+
+    html {
+      font-size: 17.5px !important;
+    }
+
+    *, *::before, *::after {
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    :root {
+      --bg-gradient: transparent;
+      --primary-color: #ffffff; /* White label and details color on teal card */
+      --primary-hover: #f8fafc;
+      --text-color: #ffffff; /* White text inside teal cards */
+      --text-muted: rgba(255, 255, 255, 0.75);
+      --card-bg: rgba(1, 136, 159, 0.92); /* Teal glassmorphism */
+      --border-color: rgba(255, 255, 255, 0.2);
+      --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.25);
+      
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --success-border: #10b981;
+      --success-text: #10b981;
+      
+      --error-bg: rgba(244, 63, 94, 0.15);
+      --error-border: #f43f5e;
+      --error-text: #fca5a5;
+      
+      --warning-bg: rgba(245, 158, 11, 0.15);
+      --warning-border: #f59e0b;
+      --warning-text: #fcd34d;
+      
+      --shadow-lg: 0 15px 35px rgba(0, 0, 0, 0.25), 0 8px 10px rgba(0, 0, 0, 0.15);
+      --border-radius-lg: 16px;
+      --border-radius-md: 10px;
+      --border-radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: transparent;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Video Background - fully bright */
+    .global-bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 1;
+    }
+
+    /* Minimal Navbar */
+    .navbar {
+      background: rgba(1, 136, 159, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 40px;
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+      color: #ffffff;
+    }
+
+    /* Page Content Entrance Animations */
+    #app-content {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    body.site-loaded #app-content {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: all;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 8px #ffffff;
+    }
+
+    .back-home-link {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.2s;
+    }
+
+    .back-home-link:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Main Content Wrapper */
+    .main-container {
+      max-width: 1100px;
+      width: 100%;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      flex: 1;
+      z-index: 5;
+    }
+
+    /* Success / Error Banners */
+    .banner {
+      padding: 16px;
+      border-radius: var(--border-radius-md);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: none;
+      box-shadow: var(--shadow-lg);
+      background-color: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(8px);
+    }
+
+    .banner-success {
+      border-left: 4px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .banner-error {
+      border-left: 4px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    /* Titles */
+    h1.main-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .section-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 32px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-lg);
+      color: var(--text-color);
+    }
+
+    h2.section-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      color: var(--text-color);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    /* Forms */
+    .form-panel {
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-md);
+      padding: 20px;
+    }
+
+    .form-panel-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-group label {
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin-bottom: 6px;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      box-sizing: border-box;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--border-radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: #01889F; /* Teal text */
+      background-color: #ffffff; /* White background */
+      outline: none;
+      transition: all 0.25s ease;
+      font-weight: 600;
+    }
+
+    .form-group input::placeholder {
+      color: #8C9CA7;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #ffffff;
+      box-shadow: var(--focus-ring);
+      background-color: #ffffff;
+    }
+
+    .error-message {
+      color: #fca5a5;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 4px;
+      display: none;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #01889F;
+      background-color: #ffffff;
+      border: none;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 10px rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-submit:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 15px rgba(255, 255, 255, 0.3);
+      color: #007489;
+    }
+
+    /* Beds Grid styling */
+    .beds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .bed-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .bed-card:hover {
+      transform: translateY(-2px);
+      background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Beds Visual status markers */
+    .bed-card.status-available {
+      border-left: 4px solid #10b981;
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    .bed-card.status-occupied {
+      border-left: 4px solid #ffffff;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .bed-card.status-maintenance {
+      border-left: 4px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    .bed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bed-number {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-color);
+    }
+
+    .bed-ward {
+      font-size: 0.8rem;
+      color: #ffffff;
+      font-weight: 600;
+      background-color: rgba(255, 255, 255, 0.15);
+      padding: 2px 8px;
+      border-radius: var(--border-radius-sm);
+    }
+
+    .bed-status-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 8px;
+      border-radius: 4px;
+      align-self: flex-start;
+    }
+
+    .status-available .bed-status-badge {
+      color: #34d399;
+      background-color: rgba(52, 211, 153, 0.25);
+    }
+
+    .status-occupied .bed-status-badge {
+      color: #38bdf8;
+      background-color: rgba(56, 189, 248, 0.25);
+    }
+
+    .status-maintenance .bed-status-badge {
+      color: #fef08a;
+      background-color: rgba(253, 224, 71, 0.2);
+    }
+
+    .patient-label {
+      font-size: 0.85rem;
+      color: var(--text-color);
+      font-weight: 500;
+      margin-top: 4px;
+    }
+
+    .patient-label strong {
+      color: #ffffff;
+    }
+
+    .btn-card-action {
+      background-color: #ffffff;
+      color: #01889F;
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: auto;
+    }
+
+    .btn-card-action:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--border-color);
+      color: #007489;
+      box-shadow: 0 2px 8px rgba(255, 255, 255, 0.15);
+    }
+
+    /* Assign Panel Sub-flow styling */
+    .assign-panel {
+      background-color: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-sm);
+      padding: 10px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .assign-panel input {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--border-radius-sm);
+      background-color: #ffffff;
+      color: #01889F;
+      outline: none;
+      font-weight: 600;
+    }
+
+    .assign-panel input:focus {
+      border-color: #ffffff;
+    }
+
+    .assign-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .assign-btn-row button {
+      flex: 1;
+      padding: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-search {
+      background-color: #ffffff;
+      color: #01889F;
+    }
+
+    .btn-cancel-assign {
+      background-color: transparent;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    }
+
+    .assign-result-message {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-color);
+    }
+
+    .btn-confirm-assign {
+      background-color: #10b981;
+      color: white;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      border: none;
+      margin-top: 4px;
+    }
+
+    /* Pharmacy Table design */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: var(--border-radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    th, td {
+      padding: 14px 18px;
+      text-align: left;
+    }
+
+    th {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: rgba(0, 0, 0, 0.15);
+      font-size: 0.9rem;
+      color: var(--text-color);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) td {
+      background-color: rgba(0, 0, 0, 0.25);
+    }
+
+    tbody tr:hover td {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Pharmacy Stock Warning indicator status */
+    tr.low-stock-warning td {
+      background-color: rgba(245, 158, 11, 0.15);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    tr.low-stock-warning:hover td {
+      background-color: rgba(245, 158, 11, 0.2);
+    }
+
+    .badge-warning {
+      display: inline-block;
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      color: var(--warning-text);
+      padding: 2px 8px;
+      border-radius: var(--border-radius-sm);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-left: 8px;
+    }
+
+    /* Qty Adjusters */
+    .qty-adjuster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-input {
+      width: 54px;
+      padding: 6px;
+      font-size: 0.85rem;
+      text-align: center;
+      border: 1px solid rgba(1, 136, 159, 0.15);
+      border-radius: var(--border-radius-sm);
+      background-color: rgba(255, 255, 255, 0.8);
+      color: var(--text-color);
+      outline: none;
+    }
+
+    .qty-input:focus {
+      border-color: var(--primary-color);
+      background-color: #ffffff;
+    }
+
+    .btn-qty {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--border-radius-sm);
+      background-color: rgba(255, 255, 255, 0.8);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .btn-qty:hover {
+      background-color: var(--primary-color);
+      border-color: var(--primary-color);
+      color: #ffffff;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .navbar {
+        padding: 16px 20px;
+      }
+      .main-container {
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      .split-layout {
+        grid-template-columns: 1fr;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+    .logout-btn {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .logout-btn:hover {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body style="display: none;">
+
+  <!-- Preloader Screen -->
+  <div id="preloader">
+    <video autoplay muted playsinline loop class="preloader-bg-video">
+      <source src="bg.mp4" type="video/mp4">
+    </video>
+    <div class="preloader-content">
+      <img src="wellora-icon-teal.svg" alt="Wellora Logo" class="preloader-logo">
+      <div class="preloader-progress-bar">
+        <div class="preloader-progress-fill"></div>
+      </div>
+      <div class="preloader-percentage">0%</div>
+    </div>
+  </div>
+
+  <!-- Global Background Video -->
+  <video autoplay muted playsinline loop class="global-bg-video">
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+
+  <div id="app-content">
+    <!-- Header / Navigation Bar -->
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="index.html" class="logo">
+          <img src="wellora-icon-teal.svg" alt="Wellora Logo" style="width: 30px; height: 30px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-right: 8px;">
+          Wellora
+        </a>
+      <div style="display: flex; align-items: center; gap: 20px;">
+        <a href="index.html" class="back-home-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Back to home
+        </a>
+        <button id="logout-btn" class="logout-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <h1 class="main-title">Hospital Operations</h1>
+    
+    <!-- Success/Error Global Banners -->
+    <div id="success-banner" class="banner banner-success"></div>
+    <div id="error-banner" class="banner banner-error"></div>
+
+    <!-- Section 1: Bed Management -->
+    <div class="section-container">
+      <h2 class="section-title">Bed Management</h2>
+      
+      <div class="split-layout">
+        <!-- Bed Form Panel -->
+        <div class="form-panel">
+          <div class="form-panel-title">Add New Ward Bed</div>
+          <form id="add-bed-form" novalidate>
+            <div class="form-group">
+              <label for="bed_number">Bed Number</label>
+              <input type="text" id="bed_number" placeholder="e.g. Bed 104">
+              <div id="err-bed_number" class="error-message">Bed number is required.</div>
+            </div>
+            
+            <div class="form-group">
+              <label for="ward">Ward / Department</label>
+              <input type="text" id="ward" placeholder="e.g. Ward A / ICU">
+              <div id="err-ward" class="error-message">Ward name is required.</div>
+            </div>
+            
+            <button type="submit" class="btn-submit" style="margin-top: 8px;">Add Bed</button>
+          </form>
+        </div>
+        
+        <!-- Live Grid -->
+        <div>
+          <div id="beds-container" class="beds-grid">
+            <div class="empty-message">Connecting to database...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Pharmacy Inventory -->
+    <div class="section-container">
+      <h2 class="section-title">Pharmacy Inventory</h2>
+      
+      <div class="split-layout">
+        <!-- Drug Form Panel -->
+        <div class="form-panel">
+          <div class="form-panel-title">Add New Pharmacy Item</div>
+          <form id="add-drug-form" novalidate>
+            <div class="form-group">
+              <label for="drug_name">Drug Name</label>
+              <input type="text" id="drug_name" placeholder="e.g. Ibuprofen 400mg">
+              <div id="err-drug_name" class="error-message">Drug name is required.</div>
+            </div>
+            
+            <div class="form-group">
+              <label for="stock_quantity">Stock Quantity</label>
+              <input type="number" id="stock_quantity" placeholder="e.g. 150">
+              <div id="err-stock_quantity" class="error-message">Stock quantity is required.</div>
+            </div>
+            
+            <div class="form-group">
+              <label for="unit">Unit of Measure</label>
+              <input type="text" id="unit" placeholder="e.g. tablets, vials, ml">
+              <div id="err-unit" class="error-message">Unit is required.</div>
+            </div>
+
+            <div class="form-group">
+              <label for="low_stock_threshold">Low Stock Threshold (Optional)</label>
+              <input type="number" id="low_stock_threshold" placeholder="Defaults to 10">
+            </div>
+            
+            <button type="submit" class="btn-submit" style="margin-top: 8px;">Add Item</button>
+          </form>
+        </div>
+        
+        <!-- Live Inventory Table -->
+        <div>
+          <div id="inventory-container">
+            <div class="empty-message">Connecting to pharmacy list...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Supabase Connection Setup
+    const SUPABASE_URL = "https://zbkjrgamfotunotkbtfi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CKFNkcycIDvXJnzAfMm01A_aAJy6Dr0";
+    
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Auth Guard Check
+    (async function checkAuth() {
+      try {
+        const { data: { session }, error: sessionError } = await db.auth.getSession();
+        if (sessionError || !session) {
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const { data: profile, error: profileError } = await db
+          .from('profiles')
+          .select('role')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (profileError || !profile || !profile.role) {
+          await db.auth.signOut();
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const role = profile.role;
+        if (role !== 'operations') {
+          let redirectUrl = 'login.html';
+          if (role === 'front_desk') redirectUrl = 'register.html';
+          else if (role === 'clinical') redirectUrl = 'clinical.html';
+          else if (role === 'admin') redirectUrl = 'admin.html';
+          
+          if (redirectUrl === 'login.html') {
+            await db.auth.signOut();
+          }
+          window.location.href = redirectUrl;
+          return;
+        }
+
+        // Setup Logout click listener
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+          await db.auth.signOut();
+          window.location.href = 'login.html';
+        });
+
+        // Authorized: display page content and initialize dashboard
+        document.body.style.display = 'block';
+        initializePage();
+
+      } catch (err) {
+        window.location.href = 'login.html';
+      }
+    })();
+
+    function initializePage() {
+      // Global Success/Error Banners
+      const successBanner = document.getElementById('success-banner');
+      const errorBanner = document.getElementById('error-banner');
+
+      // DOM Elements - Beds
+      const bedsContainer = document.getElementById('beds-container');
+      const addBedForm = document.getElementById('add-bed-form');
+
+      // DOM Elements - Pharmacy
+      const inventoryContainer = document.getElementById('inventory-container');
+      const addDrugForm = document.getElementById('add-drug-form');
+
+      // Load initial states
+      loadBeds();
+      loadPharmacy();
+
+      // Supabase Realtime Subscriptions
+      const bedsSubscription = db
+        .channel('beds-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'beds' }, (payload) => {
+          loadBeds();
+        })
+        .subscribe();
+
+      const pharmacySubscription = db
+        .channel('pharmacy-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'pharmacy_inventory' }, (payload) => {
+          loadPharmacy();
+        })
+        .subscribe();
+
+      /* ==========================================================================
+         BED MANAGEMENT LOGIC
+         ========================================================================== */
+      
+      // Load and render beds grid
+      async function loadBeds() {
+        try {
+          const { data: beds, error } = await db
+            .from('beds')
+            .select('id, bed_number, ward, status, patient_id, patients (full_name)')
+            .order('bed_number', { ascending: true });
+
+          if (error) {
+            throw new Error("Failed to load beds: " + error.message);
+          }
+
+          if (!beds || beds.length === 0) {
+            bedsContainer.innerHTML = `<div class="empty-message">No beds registered. Add one using the form.</div>`;
+            return;
+          }
+
+          let htmlGrid = '';
+          beds.forEach(bed => {
+            const statusClass = `status-${bed.status}`;
+            const isOccupied = bed.status === 'occupied';
+            const isAvailable = bed.status === 'available';
+            const patientName = bed.patients ? bed.patients.full_name : 'N/A';
+
+            htmlGrid += `
+              <div class="bed-card ${statusClass}" id="bed-card-${bed.id}">
+                <div class="bed-header">
+                  <span class="bed-number">${bed.bed_number}</span>
+                  <span class="bed-ward">${bed.ward}</span>
+                </div>
+                <span class="bed-status-badge">${bed.status}</span>
+                
+                ${isOccupied ? `
+                  <div class="patient-label">Occupied by: <strong>${patientName}</strong></div>
+                  <button class="btn-card-action" onclick="dischargeBed('${bed.id}')">Discharge</button>
+                ` : ''}
+
+                ${isAvailable ? `
+                  <button class="btn-card-action" onclick="showAssignPanel('${bed.id}')" id="btn-assign-${bed.id}">Assign Patient</button>
+                  <div class="assign-panel" id="assign-panel-${bed.id}" style="display: none;">
+                    <input type="text" id="phone-${bed.id}" placeholder="Phone number...">
+                    <div class="assign-btn-row">
+                      <button class="btn-search" onclick="searchPatientForBed('${bed.id}')">Search</button>
+                      <button class="btn-cancel-assign" onclick="hideAssignPanel('${bed.id}')">Cancel</button>
+                    </div>
+                    <div class="assign-result-message" id="result-${bed.id}"></div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          });
+
+          bedsContainer.innerHTML = htmlGrid;
+
+        } catch (err) {
+          bedsContainer.innerHTML = `<div class="error-message" style="display:block;">Error: ${err.message}</div>`;
+        }
+      }
+
+      // Add Bed Submission
+      addBedForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        const bedNum = document.getElementById('bed_number').value.trim();
+        const wardName = document.getElementById('ward').value.trim();
+
+        // Reset inline errors
+        document.getElementById('err-bed_number').style.display = 'none';
+        document.getElementById('err-ward').style.display = 'none';
+
+        let isValid = true;
+        if (!bedNum) {
+          document.getElementById('err-bed_number').style.display = 'block';
+          isValid = false;
+        }
+        if (!wardName) {
+          document.getElementById('err-ward').style.display = 'block';
+          isValid = false;
+        }
+
+        if (!isValid) return;
+
+        try {
+          const { error } = await db
+            .from('beds')
+            .insert([{
+              bed_number: bedNum,
+              ward: wardName,
+              status: 'available'
+            }]);
+
+          if (error) throw error;
+
+          successBanner.innerText = `Success! Bed "${bedNum}" added.`;
+          successBanner.style.display = 'block';
+          addBedForm.reset();
+
+        } catch (err) {
+          showGlobalError("Failed to add bed: " + err.message);
+        }
+      });
+
+      // Assign Patient Panel UI Toggles
+      window.showAssignPanel = (bedId) => {
+        document.getElementById(`assign-panel-${bedId}`).style.display = 'flex';
+        document.getElementById(`btn-assign-${bedId}`).style.display = 'none';
+      };
+
+      window.hideAssignPanel = (bedId) => {
+        document.getElementById(`assign-panel-${bedId}`).style.display = 'none';
+        document.getElementById(`btn-assign-${bedId}`).style.display = 'block';
+        document.getElementById(`phone-${bedId}`).value = '';
+        document.getElementById(`result-${bedId}`).innerHTML = '';
+      };
+
+      // Patient Search Workflow inside bed card
+      window.searchPatientForBed = async (bedId) => {
+        const phoneInput = document.getElementById(`phone-${bedId}`).value.trim();
+        const resultDiv = document.getElementById(`result-${bedId}`);
+        resultDiv.innerHTML = '';
+
+        if (!phoneInput) {
+          resultDiv.innerHTML = '<span style="color:#f87171;">Phone is required.</span>';
+          return;
+        }
+
+        try {
+          const { data: patients, error } = await db
+            .from('patients')
+            .select('id, full_name, mrn')
+            .eq('phone', phoneInput);
+
+          if (error) throw error;
+
+          if (patients && patients.length > 0) {
+            const patient = patients[0];
+            resultDiv.innerHTML = `
+              <div>Found: ${patient.full_name} (${patient.mrn})</div>
+              <button class="btn-confirm-assign" onclick="confirmAssignPatient('${bedId}', '${patient.id}')">Confirm Assign</button>
+            `;
+          } else {
+            resultDiv.innerHTML = '<span style="color:#f87171;">No patient found.</span>';
+          }
+        } catch (err) {
+          resultDiv.innerHTML = `<span style="color:#f87171;">Error: ${err.message}</span>`;
+        }
+      };
+
+      // Confirm Assign
+      window.confirmAssignPatient = async (bedId, patientId) => {
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        try {
+          const { error } = await db
+            .from('beds')
+            .update({
+              status: 'occupied',
+              patient_id: patientId
+            })
+            .eq('id', bedId);
+
+          if (error) throw error;
+
+          successBanner.innerText = "Success! Patient assigned to bed.";
+          successBanner.style.display = 'block';
+
+        } catch (err) {
+          showGlobalError("Assignment failed: " + err.message);
+        }
+      };
+
+      // Discharge bed
+      window.dischargeBed = async (bedId) => {
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        try {
+          const { error } = await db
+            .from('beds')
+            .update({
+              status: 'available',
+              patient_id: null
+            })
+            .eq('id', bedId);
+
+          if (error) throw error;
+
+          successBanner.innerText = "Success! Patient discharged and bed set to available.";
+          successBanner.style.display = 'block';
+
+        } catch (err) {
+          showGlobalError("Discharge failed: " + err.message);
+        }
+      };
+
+
+      /* ==========================================================================
+         PHARMACY INVENTORY LOGIC
+         ========================================================================== */
+
+      // Load and render pharmacy table
+      async function loadPharmacy() {
+        try {
+          const { data: inventory, error } = await db
+            .from('pharmacy_inventory')
+            .select('id, drug_name, stock_quantity, unit, low_stock_threshold')
+            .order('drug_name', { ascending: true });
+
+          if (error) {
+            throw new Error("Failed to load pharmacy: " + error.message);
+          }
+
+          if (!inventory || inventory.length === 0) {
+            inventoryContainer.innerHTML = `<div class="empty-message">No inventory items. Add one using the form.</div>`;
+            return;
+          }
+
+          let htmlTable = `
+            <table>
+              <thead>
+                <tr>
+                  <th>Drug Name</th>
+                  <th>Stock Qty</th>
+                  <th>Unit</th>
+                  <th>Threshold</th>
+                  <th style="text-align: right;">Update Stock</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          inventory.forEach(item => {
+            const threshold = item.low_stock_threshold !== null ? item.low_stock_threshold : 10;
+            const isLowStock = item.stock_quantity <= threshold;
+            const trClass = isLowStock ? 'low-stock-warning' : '';
+
+            htmlTable += `
+              <tr class="${trClass}">
+                <td>
+                  <strong>${item.drug_name}</strong>
+                  ${isLowStock ? `<span class="badge-warning">Low Stock</span>` : ''}
+                </td>
+                <td><strong>${item.stock_quantity}</strong></td>
+                <td>${item.unit}</td>
+                <td>${threshold}</td>
+                <td style="text-align: right;">
+                  <div class="qty-adjuster" style="justify-content: flex-end;">
+                    <input type="number" id="adj-${item.id}" value="1" class="qty-input">
+                    <button class="btn-qty" onclick="adjustStockQuantity('${item.id}', ${item.stock_quantity}, 1)">+</button>
+                    <button class="btn-qty" onclick="adjustStockQuantity('${item.id}', ${item.stock_quantity}, -1)">-</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          });
+
+          htmlTable += `
+              </tbody>
+            </table>
+          `;
+
+          inventoryContainer.innerHTML = htmlTable;
+
+        } catch (err) {
+          inventoryContainer.innerHTML = `<div class="error-message" style="display:block;">Error: ${err.message}</div>`;
+        }
+      }
+
+      // Add Drug Item Submission
+      addDrugForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        const name = document.getElementById('drug_name').value.trim();
+        const qtyInput = document.getElementById('stock_quantity').value.trim();
+        const unitVal = document.getElementById('unit').value.trim();
+        const thresholdInput = document.getElementById('low_stock_threshold').value.trim();
+
+        // Reset errors
+        document.getElementById('err-drug_name').style.display = 'none';
+        document.getElementById('err-stock_quantity').style.display = 'none';
+        document.getElementById('err-unit').style.display = 'none';
+
+        let isValid = true;
+        if (!name) {
+          document.getElementById('err-drug_name').style.display = 'block';
+          isValid = false;
+        }
+        if (!qtyInput) {
+          document.getElementById('err-stock_quantity').style.display = 'block';
+          isValid = false;
+        }
+        if (!unitVal) {
+          document.getElementById('err-unit').style.display = 'block';
+          isValid = false;
+        }
+
+        if (!isValid) return;
+
+        const qty = parseInt(qtyInput, 10);
+        const threshold = thresholdInput ? parseInt(thresholdInput, 10) : 10;
+
+        try {
+          // Query pharmacy_inventory for case-insensitive exact match
+          const { data: existingItems, error: queryError } = await db
+            .from('pharmacy_inventory')
+            .select('id, drug_name, stock_quantity, unit, low_stock_threshold')
+            .ilike('drug_name', name);
+
+          if (queryError) throw queryError;
+
+          if (existingItems && existingItems.length > 0) {
+            // Existing match found: update quantity
+            const existingItem = existingItems[0];
+            const newQty = existingItem.stock_quantity + qty;
+
+            const { error: updateError } = await db
+              .from('pharmacy_inventory')
+              .update({ stock_quantity: newQty })
+              .eq('id', existingItem.id);
+
+            if (updateError) throw updateError;
+
+            successBanner.innerText = `Added ${qty} ${unitVal} to existing stock of ${existingItem.drug_name}`;
+            successBanner.style.display = 'block';
+          } else {
+            // No match: insert new record
+            const { error: insertError } = await db
+              .from('pharmacy_inventory')
+              .insert([{
+                drug_name: name,
+                stock_quantity: qty,
+                unit: unitVal,
+                low_stock_threshold: threshold
+              }]);
+
+            if (insertError) throw insertError;
+
+            successBanner.innerText = `Success! Drug "${name}" added to inventory.`;
+            successBanner.style.display = 'block';
+          }
+
+          // Clear the form in either path
+          addDrugForm.reset();
+
+        } catch (err) {
+          showGlobalError("Failed to add drug: " + err.message);
+        }
+      });
+
+      // Adjust Stock Quantity Up or Down
+      window.adjustStockQuantity = async (itemId, currentQty, direction) => {
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        const input = document.getElementById(`adj-${itemId}`);
+        const adjustmentValue = parseInt(input.value, 10);
+
+        if (isNaN(adjustmentValue) || adjustmentValue <= 0) {
+          showGlobalError("Please specify a valid positive adjustment amount.");
+          return;
+        }
+
+        const newQty = currentQty + (adjustmentValue * direction);
+        if (newQty < 0) {
+          showGlobalError("Stock quantity cannot be adjusted below zero.");
+          return;
+        }
+
+        try {
+          const { error } = await db
+            .from('pharmacy_inventory')
+            .update({
+              stock_quantity: newQty
+            })
+            .eq('id', itemId);
+
+          if (error) throw error;
+
+          successBanner.innerText = `Success! Stock adjusted to ${newQty}.`;
+          successBanner.style.display = 'block';
+          
+          // Reset adjuster input field to 1
+          input.value = '1';
+
+        } catch (err) {
+          showGlobalError("Stock adjustment failed: " + err.message);
+        }
+      };
+
+
+      /* ==========================================================================
+         GLOBAL ERROR LOGGER
+         ========================================================================== */
+      function showGlobalError(message) {
+        errorBanner.innerText = "Error: " + message;
+        errorBanner.style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  </script>
+  </div> <!-- Close app-content -->
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const preloader = document.getElementById('preloader');
+      const progressFill = document.querySelector('.preloader-progress-fill');
+      const percentageText = document.querySelector('.preloader-percentage');
+      
+      document.body.classList.add('preloader-active');
+      
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 12) + 4;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          
+          progressFill.style.width = '100%';
+          percentageText.textContent = '100%';
+          
+          setTimeout(() => {
+            preloader.classList.add('loaded');
+            document.body.classList.remove('preloader-active');
+            document.body.classList.add('site-loaded');
+          }, 300);
+        } else {
+          progressFill.style.width = `${progress}%`;
+          percentageText.textContent = `${progress}%`;
+        }
+      }, 40);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Registration - Wellora</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    /* Premium Preloader Styles */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.8s cubic-bezier(0.85, 0, 0.15, 1);
+    }
+
+    #preloader.loaded {
+      transform: translateY(-100%);
+    }
+
+    .preloader-bg-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      z-index: 2;
+    }
+
+    .preloader-logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 18px;
+    }
+
+    .preloader-percentage {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif !important;
+      letter-spacing: 0.05em;
+    }
+
+    .preloader-progress-bar {
+      width: 150px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preloader-progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      border-radius: 3px;
+      transition: width 0.1s linear;
+    }
+
+    body.preloader-active {
+      overflow: hidden !important;
+    }
+
+    html {
+      font-size: 17.5px !important;
+    }
+
+    *, *::before, *::after {
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    :root {
+      --bg-gradient: transparent;
+      --primary-color: #ffffff; /* White label and details color on teal card */
+      --primary-hover: #f8fafc;
+      --text-color: #ffffff; /* White text inside teal card */
+      --text-muted: rgba(255, 255, 255, 0.75);
+      --card-bg: rgba(1, 136, 159, 0.92); /* Teal glassmorphism */
+      --border-color: rgba(255, 255, 255, 0.2);
+      --focus-ring: 0 0 0 3px rgba(255, 255, 255, 0.25);
+      
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --success-border: #10b981;
+      --success-text: #047857;
+      
+      --error-bg: rgba(244, 63, 94, 0.15);
+      --error-border: #f43f5e;
+      --error-text: #be123c;
+      
+      --shadow-lg: 0 15px 35px rgba(0, 0, 0, 0.25), 0 8px 10px rgba(0, 0, 0, 0.15);
+      --border-radius-lg: 16px;
+      --border-radius-md: 10px;
+      --border-radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: transparent;
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ambient Video Background - fully bright */
+    .global-bg-video {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -2;
+      pointer-events: none;
+      opacity: 1;
+    }
+
+    /* Minimal Navbar */
+    .navbar {
+      background: rgba(1, 136, 159, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 40px;
+    }
+
+    .nav-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-family: 'Inter', sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.03em;
+      text-decoration: none;
+      color: #ffffff;
+    }
+
+    /* Page Content Entrance Animations */
+    #app-content {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    body.site-loaded #app-content {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: all;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 8px #ffffff;
+    }
+
+    .back-home-link {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #ffffff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.2s;
+    }
+
+    .back-home-link:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Main Content Wrapper */
+    .main-container {
+      max-width: 900px;
+      width: 100%;
+      margin: 40px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      flex: 1;
+      z-index: 5;
+    }
+
+    /* Success / Error Banners */
+    .banner {
+      padding: 16px;
+      border-radius: var(--border-radius-md);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: none;
+      box-shadow: var(--shadow-lg);
+      background-color: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border-color);
+      backdrop-filter: blur(8px);
+    }
+
+    .banner-success {
+      border-left: 4px solid var(--success-border);
+      color: var(--success-text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .banner-error {
+      border-left: 4px solid var(--error-border);
+      color: var(--error-text);
+    }
+
+    /* Cards & Containers */
+    .form-section, .list-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 32px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-lg);
+      color: var(--text-color);
+      margin-bottom: 24px;
+    }
+
+    h1.main-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      display: none; /* Hide internal card headings */
+    }
+
+    .list-section h2 {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+      color: var(--text-color);
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    /* Search Section styling */
+    .search-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-lg);
+      color: var(--text-color);
+    }
+
+    .search-title-visible {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text-color);
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .search-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .flex-grow {
+      flex: 1;
+    }
+
+    .btn-pill {
+      padding: 12px 28px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #01889F; /* Teal text */
+      background-color: var(--primary-color); /* White background */
+      border: none;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-pill:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+      color: #007489;
+    }
+
+    /* Patient Details Card styling */
+    .patient-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-lg);
+      color: var(--text-color);
+    }
+
+    .patient-card h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-color) !important;
+    }
+
+    .patient-details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-item.colspan-2 {
+      grid-column: span 2;
+    }
+
+    .detail-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .detail-value {
+      font-size: 0.95rem;
+      color: var(--text-color);
+      font-weight: 600;
+    }
+
+    .badge-mrn {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid #ffffff;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: var(--border-radius-sm);
+      font-weight: 700;
+      font-family: monospace;
+      align-self: flex-start;
+    }
+
+    .start-over-link {
+      background: none;
+      border: none;
+      color: #ffffff;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-family: inherit;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .start-over-link:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    /* Step List / Fieldset Connector layout */
+    .step-container {
+      display: flex;
+      flex-direction: column;
+      margin-top: 10px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 24px;
+      position: relative;
+    }
+
+    .step-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 32px;
+      flex-shrink: 0;
+    }
+
+    .step-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      color: #01889F;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      z-index: 10;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+    }
+
+    .step-line {
+      width: 2px;
+      background-color: rgba(255, 255, 255, 0.2);
+      flex-grow: 1;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      z-index: 5;
+    }
+
+    .step-item:last-child .step-line {
+      display: none;
+    }
+
+    .step-right {
+      flex: 1;
+      padding-bottom: 40px;
+    }
+
+    .step-item:last-child .step-right {
+      padding-bottom: 20px;
+    }
+
+    .step-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-color);
+      margin-bottom: 20px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      height: 32px; /* Center-align vertically with badge */
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-group label {
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-group input, 
+    .form-group select, 
+    .form-group textarea {
+      width: 100%;
+      padding: 12px 16px;
+      box-sizing: border-box;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--border-radius-sm);
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: #01889F; /* Teal text inside inputs */
+      background-color: #ffffff; /* White background */
+      outline: none;
+      transition: all 0.25s ease;
+      font-weight: 600;
+    }
+
+    /* Styling browser date input */
+    .form-group input[type="date"] {
+      color-scheme: light;
+    }
+
+    /* Styling dropdown selection box */
+    .form-group select option {
+      background-color: #ffffff;
+      color: #01889F;
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder {
+      color: #8C9CA7;
+    }
+
+    .form-group input:focus, 
+    .form-group select:focus, 
+    .form-group textarea:focus {
+      border-color: #ffffff;
+      box-shadow: var(--focus-ring);
+      background-color: #ffffff;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      height: 90px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .required-label::after {
+      content: " *";
+      color: #ffd000; /* Contrast asterisk */
+      font-weight: bold;
+    }
+
+    .error-message {
+      color: #fca5a5;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 6px;
+      display: none;
+    }
+
+    /* Submit Button (Pill layout) */
+    button[type="submit"] {
+      padding: 14px 36px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #01889F; /* Teal text */
+      background-color: #ffffff; /* White button background */
+      border: none;
+      border-radius: 100px; /* Pill */
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+    }
+
+    button[type="submit"]:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+      color: #007489;
+    }
+
+    /* Table styles */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      border-radius: var(--border-radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    th, td {
+      padding: 16px 20px;
+      text-align: left;
+    }
+
+    th {
+      background-color: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    td {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: rgba(0, 0, 0, 0.15);
+      font-size: 0.95rem;
+      color: #ffffff;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:nth-child(even) td {
+      background-color: rgba(0, 0, 0, 0.25);
+    }
+
+    tbody tr:hover td {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .empty-message {
+      color: var(--text-muted);
+      font-style: italic;
+      margin-top: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .navbar {
+        padding: 16px 20px;
+      }
+      .main-container {
+        margin: 20px auto;
+        padding: 0 16px;
+      }
+      .form-row {
+        flex-direction: column;
+        gap: 20px;
+        margin-bottom: 0;
+      }
+      .form-row .form-group {
+        margin-bottom: 20px;
+      }
+      .form-row:last-child .form-group:last-child {
+        margin-bottom: 0;
+      }
+      .step-item {
+        gap: 16px;
+      }
+      .step-right {
+        padding-bottom: 30px;
+      }
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+      .search-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-pill {
+        width: 100%;
+      }
+    }
+    .logout-btn {
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .logout-btn:hover {
+      color: rgba(255, 255, 255, 0.8);
+    }
+  </style>
+</head>
+<body style="display: none;">
+
+  <!-- Preloader Screen -->
+  <div id="preloader">
+    <video autoplay muted playsinline loop class="preloader-bg-video">
+      <source src="bg.mp4" type="video/mp4">
+    </video>
+    <div class="preloader-content">
+      <img src="wellora-icon-teal.svg" alt="Wellora Logo" class="preloader-logo">
+      <div class="preloader-progress-bar">
+        <div class="preloader-progress-fill"></div>
+      </div>
+      <div class="preloader-percentage">0%</div>
+    </div>
+  </div>
+
+  <!-- Global Background Video -->
+  <video autoplay muted playsinline loop class="global-bg-video">
+    <source src="bg.mp4" type="video/mp4">
+  </video>
+
+  <div id="app-content">
+    <!-- Header / Navigation Bar -->
+    <header class="navbar">
+      <div class="nav-container">
+        <a href="index.html" class="logo">
+          <img src="wellora-icon-teal.svg" alt="Wellora Logo" style="width: 30px; height: 30px; border-radius: 6px; display: inline-block; vertical-align: middle; margin-right: 8px;">
+          Wellora
+        </a>
+        <div style="display: flex; align-items: center; gap: 20px;">
+          <a href="index.html" class="back-home-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Back to home
+          </a>
+          <button id="logout-btn" class="logout-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+  <div class="main-container">
+    <h1 class="main-title">Patient Registration</h1>
+    
+    <!-- Success/Error Global Banners -->
+    <div id="success-banner" class="banner banner-success"></div>
+    <div id="error-banner" class="banner banner-error"></div>
+
+    <!-- 1. Find Patient Section (Search Step) -->
+    <div id="search-section" class="search-container">
+      <h3 class="search-title-visible">Find Patient</h3>
+      <p class="search-subtitle">Search by phone number to check for an existing patient record.</p>
+      <div class="search-row">
+        <div class="form-group flex-grow">
+          <input type="text" id="search_phone" placeholder="Enter phone number (numeric digits only)...">
+          <div id="err-search_phone" class="error-message">Phone number is required.</div>
+        </div>
+        <button type="button" id="search-btn" class="btn-pill">Search</button>
+      </div>
+    </div>
+
+    <!-- 2. Found Patient Summary Card & New Visit Form -->
+    <div id="found-patient-section" style="display: none; margin-bottom: 24px;">
+      <div class="patient-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+          <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700; color: #ffffff;">Existing Patient Record Found</h3>
+          <button type="button" class="start-over-link" onclick="resetPage()">Start over / Search again</button>
+        </div>
+        
+        <div class="patient-details-grid">
+          <div class="detail-item">
+            <span class="detail-label">Full Name</span>
+            <span class="detail-value" id="disp-full_name"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">MRN</span>
+            <span class="detail-value badge-mrn" id="disp-mrn"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Date of Birth</span>
+            <span class="detail-value" id="disp-date_of_birth"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Gender</span>
+            <span class="detail-value" id="disp-gender"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Phone</span>
+            <span class="detail-value" id="disp-phone"></span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Blood Group</span>
+            <span class="detail-value" id="disp-blood_group"></span>
+          </div>
+          <div class="detail-item colspan-2">
+            <span class="detail-label">Allergies</span>
+            <span class="detail-value" id="disp-allergies"></span>
+          </div>
+        </div>
+      </div>
+
+      <form id="found-visit-form" novalidate style="margin-top: 24px;">
+        <div class="form-group">
+          <label for="found_visit_reason" class="required-label">Visit Reason</label>
+          <textarea id="found_visit_reason" name="found_visit_reason" placeholder="Describe the reason for the hospital visit..."></textarea>
+          <div id="err-found_visit_reason" class="error-message">Visit reason is required.</div>
+        </div>
+        <div style="text-align: right; margin-top: 20px;">
+          <button type="submit" class="btn-pill">Create Visit</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 3. Full Registration Form Container -->
+    <div id="full-registration-container" style="display: none;">
+      <div id="no-patient-warning" class="banner banner-error" style="display: block; margin-bottom: 24px; background-color: rgba(244, 63, 94, 0.1); border: 1px solid var(--error-border); border-left: 4px solid var(--error-border); display: flex; justify-content: space-between; align-items: center;">
+        <span>No existing patient found with this phone number — please register them below.</span>
+        <button type="button" class="start-over-link" onclick="resetPage()" style="color: #fecdd3;">Start over</button>
+      </div>
+
+      <div class="form-section">
+        <form id="registration-form" novalidate>
+          <div class="step-container">
+            
+            <!-- Step 1: Core Information -->
+            <div class="step-item">
+              <div class="step-left">
+                <div class="step-badge">1</div>
+                <div class="step-line"></div>
+              </div>
+              <div class="step-right">
+                <h3 class="step-title">Core Information</h3>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="full_name" class="required-label">Full Name</label>
+                    <input type="text" id="full_name" name="full_name" placeholder="John Doe">
+                    <div id="err-full_name" class="error-message">Full name is required.</div>
+                  </div>
+                  <div class="form-group">
+                    <label for="date_of_birth" class="required-label">Date of Birth</label>
+                    <input type="date" id="date_of_birth" name="date_of_birth">
+                    <div id="err-date_of_birth" class="error-message">Date of birth is required.</div>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="gender" class="required-label">Gender</label>
+                    <select id="gender" name="gender">
+                      <option value="">-- Select Gender --</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <div id="err-gender" class="error-message">Gender selection is required.</div>
+                  </div>
+                  <div class="form-group">
+                    <label for="phone" class="required-label">Phone Number</label>
+                    <input type="text" id="phone" name="phone" placeholder="e.g. 1234567890">
+                    <div id="err-phone" class="error-message">Phone is required.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Contact & Medical Details -->
+            <div class="step-item">
+              <div class="step-left">
+                <div class="step-badge">2</div>
+                <div class="step-line"></div>
+              </div>
+              <div class="step-right">
+                <h3 class="step-title">Contact &amp; Medical Details</h3>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="email">Email (Optional)</label>
+                    <input type="email" id="email" name="email" placeholder="john.doe@example.com">
+                  </div>
+                  <div class="form-group">
+                    <label for="blood_group">Blood Group (Optional)</label>
+                    <select id="blood_group" name="blood_group">
+                      <option value="">-- Select Blood Group --</option>
+                      <option value="A+">A+</option>
+                      <option value="A-">A-</option>
+                      <option value="B+">B+</option>
+                      <option value="B-">B-</option>
+                      <option value="AB+">AB+</option>
+                      <option value="AB-">AB-</option>
+                      <option value="O+">O+</option>
+                      <option value="O-">O-</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="address">Address (Optional)</label>
+                  <textarea id="address" name="address" placeholder="123 Street Name, City, Country"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="allergies">Allergies (Optional)</label>
+                  <textarea id="allergies" name="allergies" placeholder="e.g. Penicillin, Peanuts (leave blank if none)"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Emergency Contact Details -->
+            <div class="step-item">
+              <div class="step-left">
+                <div class="step-badge">3</div>
+                <div class="step-line"></div>
+              </div>
+              <div class="step-right">
+                <h3 class="step-title">Emergency Contact Details</h3>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="emergency_contact_name">Emergency Contact Name (Optional)</label>
+                    <input type="text" id="emergency_contact_name" name="emergency_contact_name" placeholder="Jane Doe">
+                  </div>
+                  <div class="form-group">
+                    <label for="emergency_contact_phone">Emergency Contact Phone (Optional)</label>
+                    <input type="text" id="emergency_contact_phone" name="emergency_contact_phone" placeholder="e.g. 9876543210">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 4: Visit Details -->
+            <div class="step-item">
+              <div class="step-left">
+                <div class="step-badge">4</div>
+                <div class="step-line"></div>
+              </div>
+              <div class="step-right">
+                <h3 class="step-title">Visit Details</h3>
+                <div class="form-group">
+                  <label for="visit_reason" class="required-label">Visit Reason</label>
+                  <textarea id="visit_reason" name="visit_reason" placeholder="Describe the reason for the hospital visit..."></textarea>
+                  <div id="err-visit_reason" class="error-message">Visit reason is required.</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <div style="text-align: right; margin-top: 20px; padding-left: 56px;">
+            <button type="submit">Register Patient</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Live Waiting List Table Section -->
+    <div class="list-section">
+      <h2>Live Waiting List (Status: 'waiting')</h2>
+      <div id="waiting-list-container">
+        <div class="empty-message">Connecting to database...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Supabase Connection Setup
+    const SUPABASE_URL = "https://zbkjrgamfotunotkbtfi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CKFNkcycIDvXJnzAfMm01A_aAJy6Dr0";
+    
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Auth Guard Check
+    (async function checkAuth() {
+      try {
+        const { data: { session }, error: sessionError } = await db.auth.getSession();
+        if (sessionError || !session) {
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const { data: profile, error: profileError } = await db
+          .from('profiles')
+          .select('role')
+          .eq('id', session.user.id)
+          .maybeSingle();
+
+        if (profileError || !profile || !profile.role) {
+          await db.auth.signOut();
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const role = profile.role;
+        if (role !== 'front_desk') {
+          let redirectUrl = 'login.html';
+          if (role === 'clinical') redirectUrl = 'clinical.html';
+          else if (role === 'operations') redirectUrl = 'operations.html';
+          else if (role === 'admin') redirectUrl = 'admin.html';
+          
+          if (redirectUrl === 'login.html') {
+            await db.auth.signOut();
+          }
+          window.location.href = redirectUrl;
+          return;
+        }
+
+        // Setup Logout click listener
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+          await db.auth.signOut();
+          window.location.href = 'login.html';
+        });
+
+        // Authorized: display page content and initialize dashboard
+        document.body.style.display = 'block';
+        initializePage();
+
+      } catch (err) {
+        window.location.href = 'login.html';
+      }
+    })();
+
+    function initializePage() {
+      // DOM Elements
+      const form = document.getElementById('registration-form');
+      const successBanner = document.getElementById('success-banner');
+      const errorBanner = document.getElementById('error-banner');
+      const waitingContainer = document.getElementById('waiting-list-container');
+
+      const searchSection = document.getElementById('search-section');
+      const searchBtn = document.getElementById('search-btn');
+      const searchPhoneInput = document.getElementById('search_phone');
+      const errSearchPhone = document.getElementById('err-search_phone');
+
+      const foundPatientSection = document.getElementById('found-patient-section');
+      const foundVisitForm = document.getElementById('found-visit-form');
+      const fullRegistrationContainer = document.getElementById('full-registration-container');
+
+      // Global Tracking State for Found Patient
+      let activePatientId = null;
+      let activePatientMrn = null;
+
+      // Load Waiting List initially
+      loadWaitingList();
+
+      // Setup Supabase Realtime Subscription on visits table
+      const subscription = db
+        .channel('visits-realtime-channel')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'visits' }, (payload) => {
+          // Trigger a fresh reload of waiting list to retrieve joined patient info
+          loadWaitingList();
+        })
+        .subscribe();
+
+      // Expose resetPage to window for inline onclick HTML handler
+      window.resetPage = resetPage;
+
+      // Reset Page state function
+      function resetPage() {
+        // Clear forms
+        form.reset();
+        foundVisitForm.reset();
+        searchPhoneInput.value = '';
+        
+        // Hide banner
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+        
+        // Hide inline errors
+        const errorDivs = document.querySelectorAll('.error-message');
+        errorDivs.forEach(div => div.style.display = 'none');
+        
+        // Reset visibility states
+        searchSection.style.display = 'block';
+        foundPatientSection.style.display = 'none';
+        fullRegistrationContainer.style.display = 'none';
+        
+        // Clear state
+        activePatientId = null;
+        activePatientMrn = null;
+      }
+
+      // Search Phone Handler
+      searchBtn.addEventListener('click', async () => {
+        const phoneVal = searchPhoneInput.value.trim();
+        
+        // Hide banners and inline errors
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+        errSearchPhone.style.display = 'none';
+
+        if (!phoneVal) {
+          errSearchPhone.innerText = 'Phone number is required.';
+          errSearchPhone.style.display = 'block';
+          return;
+        }
+        if (!/^[0-9]+$/.test(phoneVal)) {
+          errSearchPhone.innerText = 'Phone number must contain numeric digits only.';
+          errSearchPhone.style.display = 'block';
+          return;
+        }
+
+        try {
+          // Query exact match on phone
+          const { data: patients, error: searchError } = await db
+            .from('patients')
+            .select('id, mrn, full_name, date_of_birth, gender, phone, blood_group, allergies')
+            .eq('phone', phoneVal);
+
+          if (searchError) {
+            throw new Error("Search query failed: " + searchError.message);
+          }
+
+          if (patients && patients.length > 0) {
+            const patient = patients[0];
+            activePatientId = patient.id;
+            activePatientMrn = patient.mrn;
+
+            // Populate patient details
+            document.getElementById('disp-full_name').innerText = patient.full_name || 'N/A';
+            document.getElementById('disp-mrn').innerText = patient.mrn || 'N/A';
+            document.getElementById('disp-date_of_birth').innerText = patient.date_of_birth || 'N/A';
+            document.getElementById('disp-gender').innerText = patient.gender || 'N/A';
+            document.getElementById('disp-phone').innerText = patient.phone || 'N/A';
+            document.getElementById('disp-blood_group').innerText = patient.blood_group || 'None';
+            document.getElementById('disp-allergies').innerText = patient.allergies || 'None';
+
+            // Hide search step and show found patient card
+            searchSection.style.display = 'none';
+            foundPatientSection.style.display = 'block';
+            fullRegistrationContainer.style.display = 'none';
+          } else {
+            // No match: reveal registration form pre-filled with phone
+            searchSection.style.display = 'block';
+            foundPatientSection.style.display = 'none';
+            fullRegistrationContainer.style.display = 'block';
+            
+            // Pre-populate phone input on the full registration form
+            document.getElementById('phone').value = phoneVal;
+          }
+        } catch (err) {
+          showGlobalError(err.message);
+        }
+      });
+
+      // Found Patient Visit Form submission handler
+      foundVisitForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Hide active banners
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        const visitReason = document.getElementById('found_visit_reason').value.trim();
+        const errVisitReason = document.getElementById('err-found_visit_reason');
+        errVisitReason.style.display = 'none';
+
+        if (!visitReason) {
+          errVisitReason.innerText = 'Visit reason is required.';
+          errVisitReason.style.display = 'block';
+          return;
+        }
+
+        try {
+          // Insert new visit row linked to existing patient ID
+          const { error: visitInsertError } = await db
+            .from('visits')
+            .insert([{
+              patient_id: activePatientId,
+              visit_reason: visitReason,
+              status: 'waiting'
+            }]);
+
+          if (visitInsertError) {
+            throw new Error("Creating Visit Failed: " + visitInsertError.message);
+          }
+
+          // Show Success Banner with the MRN of the existing patient
+          successBanner.innerHTML = `
+            <span>Success! Visit created for patient with MRN: <strong>${activePatientMrn}</strong></span>
+            <button type="button" class="start-over-link" onclick="resetPage()" style="margin-left: 16px; font-weight: 700; color: #ffffff;">Search again / Start over</button>
+          `;
+          successBanner.style.display = 'flex';
+
+          // Hide found patient section
+          foundPatientSection.style.display = 'none';
+          
+        } catch (err) {
+          showGlobalError(err.message);
+        }
+      });
+
+      // Registration Form submit listener (New patient + new visit)
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        // Hide active global banners
+        successBanner.style.display = 'none';
+        errorBanner.style.display = 'none';
+
+        // Read form data
+        const fullName = document.getElementById('full_name').value.trim();
+        const dob = document.getElementById('date_of_birth').value;
+        const gender = document.getElementById('gender').value;
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const bloodGroup = document.getElementById('blood_group').value;
+        const address = document.getElementById('address').value.trim();
+        const allergies = document.getElementById('allergies').value.trim();
+        const emergencyName = document.getElementById('emergency_contact_name').value.trim();
+        const emergencyPhone = document.getElementById('emergency_contact_phone').value.trim();
+        const visitReason = document.getElementById('visit_reason').value.trim();
+
+        // Reset inline errors
+        const errorDivs = document.querySelectorAll('.error-message');
+        errorDivs.forEach(div => div.style.display = 'none');
+
+        // Validation check
+        let isValid = true;
+
+        if (!fullName) {
+          showError('full_name', 'Full name is required.');
+          isValid = false;
+        }
+        if (!dob) {
+          showError('date_of_birth', 'Date of birth is required.');
+          isValid = false;
+        }
+        if (!gender) {
+          showError('gender', 'Gender selection is required.');
+          isValid = false;
+        }
+        
+        if (!phone) {
+          showError('phone', 'Phone number is required.');
+          isValid = false;
+        } else if (!/^[0-9]+$/.test(phone)) {
+          showError('phone', 'Phone number must contain numeric digits only.');
+          isValid = false;
+        }
+
+        if (!visitReason) {
+          showError('visit_reason', 'Visit reason is required.');
+          isValid = false;
+        }
+
+        if (!isValid) return; // Terminate if invalid
+
+        try {
+          // 1. Generate Next Unique MRN (e.g. WEL-00001)
+          let nextMrn = 'WEL-00001';
+          
+          const { data: latestPatient, error: mrnQueryError } = await db
+            .from('patients')
+            .select('mrn')
+            .order('mrn', { ascending: false })
+            .limit(1);
+
+          if (mrnQueryError) {
+            throw new Error("Failed to query current MRN count: " + mrnQueryError.message);
+          }
+
+          if (latestPatient && latestPatient.length > 0) {
+            const lastMrn = latestPatient[0].mrn;
+            const match = lastMrn.match(/WEL-(\d+)/);
+            if (match) {
+              const nextVal = parseInt(match[1], 10) + 1;
+              nextMrn = 'WEL-' + String(nextVal).padStart(5, '0');
+            }
+          }
+
+          // 2. Insert new Patient row
+          const { data: insertedPatient, error: patientInsertError } = await db
+            .from('patients')
+            .insert([{
+              mrn: nextMrn,
+              full_name: fullName,
+              date_of_birth: dob,
+              gender: gender,
+              phone: phone,
+              email: email || null,
+              address: address || null,
+              blood_group: bloodGroup || null,
+              allergies: allergies || null,
+              emergency_contact_name: emergencyName || null,
+              emergency_contact_phone: emergencyPhone || null
+            }])
+            .select('id')
+            .single();
+
+          if (patientInsertError) {
+            throw new Error("Patient Registration Failed: " + patientInsertError.message);
+          }
+
+          // 3. Insert new Visit row (status waiting)
+          const { error: visitInsertError } = await db
+            .from('visits')
+            .insert([{
+              patient_id: insertedPatient.id,
+              visit_reason: visitReason,
+              status: 'waiting'
+            }]);
+
+          if (visitInsertError) {
+            throw new Error("Creating Patient Visit Failed: " + visitInsertError.message);
+          }
+
+          // Success Output with Start Over link
+          successBanner.innerHTML = `
+            <span>Success! Patient registered with MRN: <strong>${nextMrn}</strong></span>
+            <button type="button" class="start-over-link" onclick="resetPage()" style="margin-left: 16px; font-weight: 700; color: #ffffff;">Search again / Start over</button>
+          `;
+          successBanner.style.display = 'flex';
+          
+          // Hide registration form container
+          fullRegistrationContainer.style.display = 'none';
+          
+          // Reset inputs
+          form.reset();
+
+        } catch (err) {
+          showGlobalError(err.message);
+        }
+      });
+
+      // Helper functions
+      function showError(fieldId, message) {
+        const errorDiv = document.getElementById(`err-${fieldId}`);
+        if (errorDiv) {
+          errorDiv.innerText = message;
+          errorDiv.style.display = 'block';
+        }
+      }
+
+      function showGlobalError(message) {
+        errorBanner.innerText = "Error: " + message;
+        errorBanner.style.display = 'block';
+      }
+
+      // Load Waiting list logic
+      async function loadWaitingList() {
+        try {
+          const { data: visits, error } = await db
+            .from('visits')
+            .select('id, visit_reason, created_at, status, patients (mrn, full_name)')
+            .eq('status', 'waiting')
+            .order('created_at', { ascending: true });
+
+          if (error) {
+            throw new Error("Failed to load waiting list: " + error.message);
+          }
+
+          if (!visits || visits.length === 0) {
+            waitingContainer.innerHTML = `<div class="empty-message">No patients currently in the waiting list.</div>`;
+            return;
+          }
+
+          // Build table
+          let htmlTable = `
+            <table>
+              <thead>
+                <tr>
+                  <th>MRN</th>
+                  <th>Patient Name</th>
+                  <th>Visit Reason</th>
+                  <th>Time Registered</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          visits.forEach(visit => {
+            const patientName = visit.patients ? visit.patients.full_name : 'N/A';
+            const mrn = visit.patients ? visit.patients.mrn : 'N/A';
+            
+            // Format registered time as HH:MM
+            const regDate = new Date(visit.created_at);
+            const formattedTime = regDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+
+            htmlTable += `
+              <tr>
+                <td><strong>${mrn}</strong></td>
+                <td>${patientName}</td>
+                <td>${visit.visit_reason}</td>
+                <td>${formattedTime}</td>
+              </tr>
+            `;
+          });
+
+          htmlTable += `
+              </tbody>
+            </table>
+          `;
+
+          waitingContainer.innerHTML = htmlTable;
+
+        } catch (err) {
+          waitingContainer.innerHTML = `<div class="error-message" style="display:block;">Error loading waiting list: ${err.message}</div>`;
+        }
+      }
+    }
+  </script>
+  </div> <!-- Close app-content -->
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const preloader = document.getElementById('preloader');
+      const progressFill = document.querySelector('.preloader-progress-fill');
+      const percentageText = document.querySelector('.preloader-percentage');
+      
+      document.body.classList.add('preloader-active');
+      
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.floor(Math.random() * 12) + 4;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          
+          progressFill.style.width = '100%';
+          percentageText.textContent = '100%';
+          
+          setTimeout(() => {
+            preloader.classList.add('loaded');
+            document.body.classList.remove('preloader-active');
+            document.body.classList.add('site-loaded');
+          }, 300);
+        } else {
+          progressFill.style.width = `${progress}%`;
+          percentageText.textContent = `${progress}%`;
+        }
+      }, 40);
+    });
+  </script>
+</body>
+</html>
